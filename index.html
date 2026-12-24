@@ -67,8 +67,21 @@ footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-t
 <div class="screen active" id="pinScreen">
   <div class="pin-box">
     <h2 data-i="pinTitle">STAFF ACCESS</h2>
-    <input type="tel" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN" autocomplete="off">
-    <button class="btn btn-gold" id="pinEnterBtn" data-i="pinBtn">ENTER</button>
+    <div id="pinDisplay" style="font-size:32px;letter-spacing:8px;margin:16px 0;min-height:40px;">••••</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:260px;margin:0 auto 16px;">
+      <button type="button" class="btn btn-dark" onclick="pinKey('1')">1</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('2')">2</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('3')">3</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('4')">4</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('5')">5</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('6')">6</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('7')">7</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('8')">8</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('9')">9</button>
+      <button type="button" class="btn btn-dark" onclick="pinClear()">C</button>
+      <button type="button" class="btn btn-dark" onclick="pinKey('0')">0</button>
+      <button type="button" class="btn btn-gold" onclick="checkPin()">OK</button>
+    </div>
     <p class="small" data-i="pinHint">Default PIN: 1234</p>
   </div>
 </div>
@@ -182,32 +195,29 @@ function showScreen(id){
 }
 
 // ============ PIN ============
+let pinBuffer = "";
+
+function pinKey(n){
+  if(pinBuffer.length >= 4) return;
+  pinBuffer += n;
+  document.getElementById("pinDisplay").textContent = "•".repeat(pinBuffer.length) + "•".repeat(4 - pinBuffer.length);
+  if(pinBuffer.length === 4) checkPin();
+}
+function pinClear(){
+  pinBuffer = "";
+  document.getElementById("pinDisplay").textContent = "••••";
+}
 function checkPin(){
-  const pin = (document.getElementById("pinInput").value || "").trim();
   const saved = localStorage.getItem(PIN_KEY) || "1234";
-  if(pin === saved){
+  if(pinBuffer === saved){
+    pinBuffer = "";
+    document.getElementById("pinDisplay").textContent = "••••";
     showScreen("staffHome");
-    document.getElementById("pinInput").value = "";
   } else {
     toast(t("toastPin"));
-    document.getElementById("pinInput").value = "";
+    pinClear();
   }
 }
-
-// More reliable PIN entry
-document.addEventListener("DOMContentLoaded", () => {
-  const pinInput = document.getElementById("pinInput");
-  const pinBtn = document.getElementById("pinEnterBtn");
-  if(pinBtn) pinBtn.addEventListener("click", checkPin);
-  if(pinInput){
-    pinInput.addEventListener("keydown", (e) => {
-      if(e.key === "Enter"){ e.preventDefault(); checkPin(); }
-    });
-    pinInput.addEventListener("input", () => {
-      if(pinInput.value.length === 4) checkPin();
-    });
-  }
-});
 function lockApp(){ showScreen("pinScreen"); }
 
 // ============ CLIENTS ============
