@@ -67,8 +67,8 @@ footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-t
 <div class="screen active" id="pinScreen">
   <div class="pin-box">
     <h2 data-i="pinTitle">STAFF ACCESS</h2>
-    <input type="password" id="pinInput" inputmode="numeric" placeholder="PIN" autocomplete="off" onkeydown="if(event.key==='Enter')checkPin()">
-    <button class="btn btn-gold" onclick="checkPin()" data-i="pinBtn">ENTER</button>
+    <input type="tel" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN" autocomplete="off">
+    <button class="btn btn-gold" id="pinEnterBtn" data-i="pinBtn">ENTER</button>
     <p class="small" data-i="pinHint">Default PIN: 1234</p>
   </div>
 </div>
@@ -183,11 +183,31 @@ function showScreen(id){
 
 // ============ PIN ============
 function checkPin(){
-  const pin = document.getElementById("pinInput").value;
+  const pin = (document.getElementById("pinInput").value || "").trim();
   const saved = localStorage.getItem(PIN_KEY) || "1234";
-  if(pin === saved){ showScreen("staffHome"); document.getElementById("pinInput").value=""; }
-  else{ toast(t("toastPin")); }
+  if(pin === saved){
+    showScreen("staffHome");
+    document.getElementById("pinInput").value = "";
+  } else {
+    toast(t("toastPin"));
+    document.getElementById("pinInput").value = "";
+  }
 }
+
+// More reliable PIN entry
+document.addEventListener("DOMContentLoaded", () => {
+  const pinInput = document.getElementById("pinInput");
+  const pinBtn = document.getElementById("pinEnterBtn");
+  if(pinBtn) pinBtn.addEventListener("click", checkPin);
+  if(pinInput){
+    pinInput.addEventListener("keydown", (e) => {
+      if(e.key === "Enter"){ e.preventDefault(); checkPin(); }
+    });
+    pinInput.addEventListener("input", () => {
+      if(pinInput.value.length === 4) checkPin();
+    });
+  }
+});
 function lockApp(){ showScreen("pinScreen"); }
 
 // ============ CLIENTS ============
@@ -263,6 +283,7 @@ function renderClientView(){
   if(!c) return;
   const el = document.getElementById("viewCard");
   const reward = c.visits >= TOTAL_VISITS;
+  const voucher = reward ? (c.voucher || generateVoucher(c)) : "";
   el.innerHTML = `
     <div class="phi" style="font-size:24px">&#x03A6;</div>
     <div style="color:var(--gold);letter-spacing:3px;font-size:13px;margin:6px 0">BOLD BROWS</div>
@@ -271,9 +292,22 @@ function renderClientView(){
     <div style="font-size:20px;font-weight:700;margin:10px 0">${esc(c.name)}</div>
     <div class="stamp-row">${stampsHTML(c.visits)}</div>
     <div class="progress-text">${c.visits} / ${TOTAL_VISITS}</div>
-    <div class="reward-banner ${reward?"show":""}"><b>${t("reward")}</b></div>
+    ${reward ? `
+      <div class="reward-banner show">
+        <b>${t("reward")}</b><br>
+        <div style="font-size:24px;letter-spacing:4px;margin:10px 0;color:var(--gold2);font-weight:700">${voucher}</div>
+        <div class="small">Show this voucher at the studio</div>
+      </div>
+    ` : ""}
     <div class="divider"></div>
     <div class="small">${t("welcome")}</div>`;
+}
+
+function generateVoucher(c){
+  if(c.voucher) return c.voucher;
+  const code = "DIVA-" + c.id.toString().slice(-4) + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
+  updateClient(c.id, cl => { cl.voucher = code; });
+  return code;
 }
 function stampsHTML(n){
   let s="";
