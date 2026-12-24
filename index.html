@@ -421,7 +421,7 @@ function simulateReferral(id){
 
 // ============ UTILS ============
 function esc(s){ return String(s).replace(/[&<>"']/g, ch=>({
-  "&":"&","<":"<",">":">",'"':""","'":"&#39;"}[ch])); }
+  "&":"\u0026amp;","<":"\u0026lt;",">":"\u0026gt;",'"':"\u0026quot;","'":"\u0026#39;"}[ch])); }
 function toast(msg){
   const el = document.getElementById("toast");
   el.textContent = msg;
