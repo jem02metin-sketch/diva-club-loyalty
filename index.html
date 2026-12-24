@@ -44,6 +44,14 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
 .badge{background:var(--gold);color:#111;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700}
 .pin-box{max-width:280px;margin:60px auto;text-align:center}
 .pin-box h2{color:var(--gold);margin-bottom:16px;letter-spacing:2px}
+.pin-dots{display:flex;justify-content:center;gap:16px;margin:16px 0 10px;min-height:22px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold);transition:background .15s,box-shadow .15s}
+.pin-dot.filled{background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 0 8px rgba(212,175,55,.5)}
+.pin-dots.error .pin-dot{border-color:var(--red)}
+.pin-dots.shake{animation:pinShake .35s}
+@keyframes pinShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pin-error{min-height:18px;margin-bottom:12px;font-size:13px;color:var(--red);text-align:center;visibility:hidden}
+.pin-error.show{visibility:visible}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#222;color:var(--text);border:1px solid var(--gold);padding:12px 24px;border-radius:24px;font-size:13px;opacity:0;transition:all .3s;z-index:100;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .back{background:none;border:none;color:var(--gold);font-size:14px;cursor:pointer;margin-bottom:12px;display:flex;align-items:center;gap:4px}
@@ -67,7 +75,8 @@ footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-t
 <div class="screen active" id="pinScreen">
   <div class="pin-box">
     <h2 data-i="pinTitle">STAFF ACCESS</h2>
-    <div id="pinDisplay" style="font-size:32px;letter-spacing:8px;margin:16px 0;min-height:40px;">••••</div>
+    <div class="pin-dots" id="pinDisplay" aria-live="polite"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+    <div class="pin-error" id="pinError" role="alert" aria-live="assertive"></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:260px;margin:0 auto 16px;">
       <button type="button" class="btn btn-dark" onclick="pinKey('1')">1</button>
       <button type="button" class="btn btn-dark" onclick="pinKey('2')">2</button>
@@ -80,7 +89,7 @@ footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-t
       <button type="button" class="btn btn-dark" onclick="pinKey('9')">9</button>
       <button type="button" class="btn btn-dark" onclick="pinClear()">C</button>
       <button type="button" class="btn btn-dark" onclick="pinKey('0')">0</button>
-      <button type="button" class="btn btn-gold" onclick="checkPin()">OK</button>
+      <button type="button" class="btn btn-gold" id="pinOkBtn" onclick="checkPin()">OK</button>
     </div>
     <p class="small" data-i="pinHint">Default PIN: 1234</p>
   </div>
@@ -162,7 +171,7 @@ const T = {
     toastPin:"Wrong PIN", notifTitle:"Bold Brows", notifBody:"Lashes & brows losing their lift? Retouch on us this week",
     refBody:"Invite a friend and earn a bonus visit"
   }
-);
+};
 let lang = localStorage.getItem("divaLang") || "bg";
 
 function t(key){ return (T[lang] && T[lang][key]) || T.bg[key] || key; }
@@ -195,30 +204,87 @@ function showScreen(id){
 }
 
 // ============ PIN ============
+const PIN_LENGTH = 4;
 let pinBuffer = "";
+let pinErrorTimer = null;
 
+function renderPinDots(){
+  const dots = document.querySelectorAll("#pinDisplay .pin-dot");
+  dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuffer.length));
+}
+function showPinError(msg){
+  const err = document.getElementById("pinError");
+  const disp = document.getElementById("pinDisplay");
+  if(err){ err.textContent = msg; err.classList.add("show"); }
+  if(disp){
+    disp.classList.add("error");
+    disp.classList.remove("shake");
+    void disp.offsetWidth;
+    disp.classList.add("shake");
+  }
+  clearTimeout(pinErrorTimer);
+  pinErrorTimer = setTimeout(clearPinError, 2500);
+}
+function clearPinError(){
+  clearTimeout(pinErrorTimer);
+  const err = document.getElementById("pinError");
+  const disp = document.getElementById("pinDisplay");
+  if(err){ err.textContent = ""; err.classList.remove("show"); }
+  if(disp) disp.classList.remove("error", "shake");
+}
 function pinKey(n){
-  if(pinBuffer.length >= 4) return;
+  n = String(n);
+  if(!/^[0-9]$/.test(n)) return;
+  if(pinBuffer.length >= PIN_LENGTH) return;
+  clearPinError();
   pinBuffer += n;
-  document.getElementById("pinDisplay").textContent = "•".repeat(pinBuffer.length) + "•".repeat(4 - pinBuffer.length);
-  if(pinBuffer.length === 4) checkPin();
+  renderPinDots();
+  // Auto-submit as soon as the 4th digit is entered
+  if(pinBuffer.length === PIN_LENGTH) checkPin();
+}
+function pinBackspace(){
+  if(!pinBuffer.length) return;
+  clearPinError();
+  pinBuffer = pinBuffer.slice(0, -1);
+  renderPinDots();
 }
 function pinClear(){
   pinBuffer = "";
-  document.getElementById("pinDisplay").textContent = "••••";
+  renderPinDots();
+  clearPinError();
 }
 function checkPin(){
-  const saved = localStorage.getItem(PIN_KEY) || "1234";
-  if(pinBuffer === saved){
-    pinBuffer = "";
-    document.getElementById("pinDisplay").textContent = "••••";
-    showScreen("staffHome");
-  } else {
-    toast(t("toastPin"));
+  const saved = String(localStorage.getItem(PIN_KEY) || "1234");
+  if(pinBuffer.length === PIN_LENGTH && pinBuffer === saved){
     pinClear();
+    showScreen("staffHome");
+    return;
   }
+  // Wrong or incomplete PIN: show a visible, localized error and reset the entry
+  let msg;
+  if(pinBuffer.length < PIN_LENGTH){
+    msg = lang === "bg" ? "Въведи 4-цифрен PIN" : "Enter the 4-digit PIN";
+  } else {
+    msg = t("toastPin");
+  }
+  pinBuffer = "";
+  renderPinDots();
+  showPinError(msg);
 }
-function lockApp(){ showScreen("pinScreen"); }
+function lockApp(){
+  pinClear();
+  showScreen("pinScreen");
+}
+// Physical keyboard support (only while the PIN screen is active)
+document.addEventListener("keydown", (e) => {
+  const scr = document.getElementById("pinScreen");
+  if(!scr || !scr.classList.contains("active")) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); pinKey(e.key); }
+  else if(e.key === "Enter"){ e.preventDefault(); checkPin(); }
+  else if(e.key === "Backspace"){ e.preventDefault(); pinBackspace(); }
+  else if(e.key === "Escape" || e.key === "Delete"){ e.preventDefault(); pinClear(); }
+});
 
 // ============ CLIENTS ============
 function addClient(){
@@ -355,7 +421,7 @@ function simulateReferral(id){
 
 // ============ UTILS ============
 function esc(s){ return String(s).replace(/[&<>"']/g, ch=>({
-  "&":"&","<":"<",">":">","\"":""","'":"&#39;"}[ch])); }
+  "&":"&","<":"<",">":">",'"':""","'":"&#39;"}[ch])); }
 function toast(msg){
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -365,7 +431,7 @@ function toast(msg){
 
 // ============ INIT ============
 applyLang();
-document.getElementById("pinInput").focus();
+renderPinDots();
 </script>
 </body>
 </html>
