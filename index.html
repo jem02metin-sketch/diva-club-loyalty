@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Diva Club — Bold Brows</title>
+<style>
+:root{
+  --bg:#0a0a0a; --card:#141414; --gold:#d4af37; --gold2:#f0d98a;
+  --text:#f5f0e6; --muted:#8a8478; --phi:#c9a227;
+  --green:#2ecc71; --red:#e74c3c; --pink:#e8a0bf;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#0d0d0d 0%,#1a1508 100%);border-bottom:1px solid var(--gold);padding:16px 20px;text-align:center;position:relative}
+.phi{font-size:28px;color:var(--phi);line-height:1}
+.brand{font-size:15px;letter-spacing:4px;color:var(--gold);margin-top:4px;font-weight:600}
+.sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:2px}
+.lang{position:absolute;top:14px;right:14px;background:none;border:1px solid var(--gold);color:var(--gold);font-size:11px;padding:4px 10px;border-radius:20px;cursor:pointer}
+main{flex:1;padding:16px;overflow-y:auto}
+.screen{display:none}.screen.active{display:block}
+.card{background:var(--card);border:1px solid #2a2a2a;border-radius:16px;padding:18px;margin-bottom:14px}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:10px;text-align:center;text-decoration:none}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111}
+.btn-dark{background:#1e1e1e;color:var(--text);border:1px solid #333}
+.btn-wa{background:#25D366;color:#fff}
+.btn-vb{background:#7360F2;color:#fff}
+.btn-green{background:var(--green);color:#111}
+.btn-red{background:var(--red);color:#fff}
+.stamp-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.stamp{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--gold);transition:all .3s}
+.stamp.filled{background:radial-gradient(circle at 35% 35%,var(--gold2),var(--gold));color:#111;border-color:var(--gold2);box-shadow:0 0 10px rgba(212,175,55,.4)}
+.progress-text{text-align:center;font-size:13px;color:var(--muted)}
+.reward-banner{background:linear-gradient(135deg,#2a1f00,#3d2e00);border:1px solid var(--gold);border-radius:12px;padding:12px;text-align:center;margin:12px 0;display:none}
+.reward-banner.show{display:block}
+.reward-banner b{color:var(--gold2);font-size:16px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#1a1a1a;color:var(--text);font-size:14px;margin-bottom:10px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+.client-item{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#1a1a1a;border-radius:10px;margin-bottom:8px;cursor:pointer;border:1px solid #2a2a2a}
+.client-item:hover{border-color:var(--gold)}
+.client-name{font-weight:600;font-size:15px}
+.client-meta{font-size:11px;color:var(--muted)}
+.badge{background:var(--gold);color:#111;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700}
+.pin-box{max-width:280px;margin:60px auto;text-align:center}
+.pin-box h2{color:var(--gold);margin-bottom:16px;letter-spacing:2px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#222;color:var(--text);border:1px solid var(--gold);padding:12px 24px;border-radius:24px;font-size:13px;opacity:0;transition:all .3s;z-index:100;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.back{background:none;border:none;color:var(--gold);font-size:14px;cursor:pointer;margin-bottom:12px;display:flex;align-items:center;gap:4px}
+.empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
+.divider{height:1px;background:#2a2a2a;margin:14px 0}
+.small{font-size:11px;color:var(--muted);text-align:center}
+footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-top:1px solid #1a1a1a}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="phi">&#x03A6;</div>
+  <div class="brand">BOLD BROWS</div>
+  <div class="sub" data-i="sub">DIVA CLUB &bull; LOYALTY</div>
+  <button class="lang" onclick="toggleLang()">BG / EN</button>
+</header>
+<main>
+
+<!-- PIN SCREEN -->
+<div class="screen active" id="pinScreen">
+  <div class="pin-box">
+    <h2 data-i="pinTitle">STAFF ACCESS</h2>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="PIN" autocomplete="off" onkeydown="if(event.key==='Enter')checkPin()">
+    <button class="btn btn-gold" onclick="checkPin()" data-i="pinBtn">ENTER</button>
+    <p class="small" data-i="pinHint">Default PIN: 1234</p>
+  </div>
+</div>
+
+<!-- STAFF HOME -->
+<div class="screen" id="staffHome">
+  <button class="btn btn-gold" onclick="showScreen('addClient')" data-i="newClient">+ NEW CLIENT</button>
+  <div class="divider"></div>
+  <div id="clientList"></div>
+  <div class="empty" id="noClients" data-i="noClients">No clients yet. Add the first one.</div>
+  <div class="divider"></div>
+  <button class="btn btn-dark" onclick="lockApp()" data-i="lock">LOCK</button>
+</div>
+
+<!-- ADD CLIENT -->
+<div class="screen" id="addClient">
+  <button class="back" onclick="showScreen('staffHome')">&#8592; <span data-i="back">Back</span></button>
+  <div class="card">
+    <h3 style="color:var(--gold);margin-bottom:14px" data-i="addTitle">NEW CLIENT CARD</h3>
+    <label data-i="lblName">Name</label>
+    <input type="text" id="newName" data-i-ph="phName" placeholder="Client name">
+    <label data-i="lblPhone">WhatsApp / Viber number (country code, e.g. 359888123456)</label>
+    <input type="tel" id="newPhone" placeholder="359888123456">
+    <button class="btn btn-gold" onclick="addClient()" data-i="createBtn">CREATE CARD</button>
+  </div>
+</div>
+
+<!-- CLIENT DETAIL -->
+<div class="screen" id="clientDetail">
+  <button class="back" onclick="showScreen('staffHome')">&#8592; <span data-i="back">Back</span></button>
+  <div class="card" id="detailCard"></div>
+</div>
+
+<!-- CLIENT CARD VIEW (what client sees) -->
+<div class="screen" id="clientView">
+  <button class="back" onclick="showScreen('clientDetail')">&#8592; <span data-i="back">Back</span></button>
+  <div class="card" id="viewCard" style="text-align:center"></div>
+</div>
+
+</main>
+<footer>&#x03A6; BOLD BROWS &bull; BEAUTY. BOLDNESS. BELONG.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ CONFIG ============
+const STUDIO_WHATSAPP = "359888123456"; // <-- REPLACE with real studio number
+const STUDIO_VIBER   = "359888123456"; // <-- REPLACE with real studio number
+const TOTAL_VISITS = 6;
+const STORAGE_KEY = "divaClubData";
+const PIN_KEY = "divaClubPin";
+
+// ============ I18N ============
+const T = {
+  bg:{
+    sub:"DIVA CLUB &bull; ЛОЯЛНОСТ", pinTitle:"ДОСТЪП ЗА ПЕРСОНАЛ", pinBtn:"ВХОД", pinHint:"PIN по подразбиране: 1234",
+    newClient:"+ НОВ КЛИЕНТ", noClients:"Все още няма клиенти. Добави първия.", lock:"КЛЮЧИ",
+    back:"Назад", addTitle:"НОВА КЛИЕНТСКА КАРТА", lblName:"Име", phName:"Име на клиента",
+    lblPhone:"Номер за WhatsApp / Viber (с код на държавата, напр. 359888123456)", createBtn:"СЪЗДАЙ КАРТА",
+    visits:"посещения", reward:"БЕЗПЛАТНА ЛАМИНАЦИЯ", rewardReady:"НАГРАДАТА Е ГОТОВА!",
+    addVisit:"+ ДОБАВИ ПОСЕЩЕНИЕ", msgWa:"Съобщение в WhatsApp", msgVb:"Съобщение във Viber",
+    viewCard:"Виж клиентската карта", referral:"Покани приятелка", del:"Изтрий клиент",
+    welcome:"Добре дошла в Diva Club", stamp:"печат", stamps:"печата",
+    toastCreated:"Картата е създадена", toastVisit:"Посещение добавено", toastDel:"Клиентът е изтрит",
+    toastPin:"Грешен PIN", notifTitle:"Bold Brows", notifBody:"Миглите и веждите губят лифта? Ретушът е от нас тази седмица",
+    refBody:"Покани приятелка и вземи бонус посещение"
+  },
+  en:{
+    sub:"DIVA CLUB &bull; LOYALTY", pinTitle:"STAFF ACCESS", pinBtn:"ENTER", pinHint:"Default PIN: 1234",
+    newClient:"+ NEW CLIENT", noClients:"No clients yet. Add the first one.", lock:"LOCK",
+    back:"Back", addTitle:"NEW CLIENT CARD", lblName:"Name", phName:"Client name",
+    lblPhone:"WhatsApp / Viber number (country code, e.g. 359888123456)", createBtn:"CREATE CARD",
+    visits:"visits", reward:"FREE LAMINATION", rewardReady:"REWARD READY!",
+    addVisit:"+ ADD VISIT", msgWa:"Message on WhatsApp", msgVb:"Message on Viber",
+    viewCard:"View client card", referral:"Invite a friend", del:"Delete client",
+    welcome:"Welcome to Diva Club", stamp:"stamp", stamps:"stamps",
+    toastCreated:"Card created", toastVisit:"Visit added", toastDel:"Client deleted",
+    toastPin:"Wrong PIN", notifTitle:"Bold Brows", notifBody:"Lashes & brows losing their lift? Retouch on us this week",
+    refBody:"Invite a friend and earn a bonus visit"
+  }
+);
+let lang = localStorage.getItem("divaLang") || "bg";
+
+function t(key){ return (T[lang] && T[lang][key]) || T.bg[key] || key; }
+function toggleLang(){
+  lang = lang==="bg" ? "en" : "bg";
+  localStorage.setItem("divaLang", lang);
+  applyLang();
+}
+function applyLang(){
+  document.querySelectorAll("[data-i]").forEach(el=>{ el.textContent = t(el.getAttribute("data-i")); });
+  document.querySelectorAll("[data-i-ph]").forEach(el=>{ el.placeholder = t(el.getAttribute("data-i-ph")); });
+  document.documentElement.lang = lang;
+}
+
+// ============ DATA ============
+function loadData(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {clients:[]}; }
+  catch(e){ return {clients:[]}; }
+}
+function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+// ============ SCREENS ============
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el = document.getElementById(id);
+  if(el) el.classList.add("active");
+  if(id==="staffHome") renderClientList();
+  if(id==="clientDetail") renderDetail();
+  if(id==="clientView") renderClientView();
+}
+
+// ============ PIN ============
+function checkPin(){
+  const pin = document.getElementById("pinInput").value;
+  const saved = localStorage.getItem(PIN_KEY) || "1234";
+  if(pin === saved){ showScreen("staffHome"); document.getElementById("pinInput").value=""; }
+  else{ toast(t("toastPin")); }
+}
+function lockApp(){ showScreen("pinScreen"); }
+
+// ============ CLIENTS ============
+function addClient(){
+  const name = document.getElementById("newName").value.trim();
+  const phone = document.getElementById("newPhone").value.trim().replace(/\D/g,"");
+  if(!name){ toast(lang==="bg"?"Въведи име":"Enter a name"); return; }
+  const d = loadData();
+  d.clients.push({id:Date.now(), name:name, phone:phone, visits:0, created:new Date().toISOString()});
+  saveData(d);
+  document.getElementById("newName").value=""; document.getElementById("newPhone").value="";
+  toast(t("toastCreated"));
+  showScreen("staffHome");
+}
+function getClient(id){ return loadData().clients.find(c=>c.id===id); }
+function updateClient(id, fn){
+  const d = loadData();
+  const c = d.clients.find(c=>c.id===id);
+  if(c){ fn(c); saveData(d); }
+}
+function deleteClient(id){
+  if(!confirm(lang==="bg"?"Сигурна ли си?":"Are you sure?")) return;
+  const d = loadData();
+  d.clients = d.clients.filter(c=>c.id!==id);
+  saveData(d);
+  toast(t("toastDel"));
+  showScreen("staffHome");
+}
+function addVisit(id){
+  updateClient(id, c=>{ if(c.visits < TOTAL_VISITS) c.visits++; });
+  toast(t("toastVisit"));
+  renderDetail();
+}
+
+// ============ RENDER ============
+function renderClientList(){
+  const d = loadData();
+  const list = document.getElementById("clientList");
+  const empty = document.getElementById("noClients");
+  list.innerHTML = "";
+  if(d.clients.length===0){ empty.style.display="block"; return; }
+  empty.style.display="none";
+  d.clients.forEach(c=>{
+    const div = document.createElement("div");
+    div.className="client-item";
+    div.onclick=()=>{ currentClientId=c.id; showScreen("clientDetail"); };
+    div.innerHTML = `<div><div class="client-name">${esc(c.name)}</div><div class="client-meta">${c.visits}/${TOTAL_VISITS} ${t("visits")}</div></div><div class="badge">${c.visits}</div>`;
+    list.appendChild(div);
+  });
+}
+let currentClientId = null;
+function renderDetail(){
+  const c = getClient(currentClientId);
+  if(!c){ showScreen("staffHome"); return; }
+  const el = document.getElementById("detailCard");
+  const reward = c.visits >= TOTAL_VISITS;
+  el.innerHTML = `
+    <h3 style="color:var(--gold);text-align:center">${esc(c.name)}</h3>
+    <div class="stamp-row">${stampsHTML(c.visits)}</div>
+    <div class="progress-text">${c.visits} / ${TOTAL_VISITS} ${t("visits")}</div>
+    <div class="reward-banner ${reward?"show":""}"><b>${t("rewardReady")}</b><br>${t("reward")}</div>
+    <button class="btn btn-green" onclick="addVisit(${c.id})" ${reward?"disabled":""}>${t("addVisit")}</button>
+    <button class="btn btn-wa" onclick="openWA(${c.id})">${t("msgWa")}</button>
+    <button class="btn btn-vb" onclick="openVB(${c.id})">${t("msgVb")}</button>
+    <button class="btn btn-dark" onclick="showScreen('clientView')">${t("viewCard")}</button>
+    <button class="btn btn-dark" onclick="simulateReferral(${c.id})">${t("referral")}</button>
+    <div class="divider"></div>
+    <button class="btn btn-red" onclick="deleteClient(${c.id})">${t("del")}</button>
+    <p class="small" style="margin-top:10px">${t("welcome")}, ${esc(c.name)}!</p>`;
+}
+function renderClientView(){
+  const c = getClient(currentClientId);
+  if(!c) return;
+  const el = document.getElementById("viewCard");
+  const reward = c.visits >= TOTAL_VISITS;
+  el.innerHTML = `
+    <div class="phi" style="font-size:24px">&#x03A6;</div>
+    <div style="color:var(--gold);letter-spacing:3px;font-size:13px;margin:6px 0">BOLD BROWS</div>
+    <div style="color:var(--muted);font-size:10px;letter-spacing:2px">DIVA CLUB</div>
+    <div class="divider"></div>
+    <div style="font-size:20px;font-weight:700;margin:10px 0">${esc(c.name)}</div>
+    <div class="stamp-row">${stampsHTML(c.visits)}</div>
+    <div class="progress-text">${c.visits} / ${TOTAL_VISITS}</div>
+    <div class="reward-banner ${reward?"show":""}"><b>${t("reward")}</b></div>
+    <div class="divider"></div>
+    <div class="small">${t("welcome")}</div>`;
+}
+function stampsHTML(n){
+  let s="";
+  for(let i=0;i<TOTAL_VISITS;i++){
+    s += `<div class="stamp ${i<n?"filled":""}">${i<n?"&#x03A6;":""}</div>`;
+  }
+  return s;
+}
+
+// ============ MESSAGING ============
+function waLink(phone, text){
+  const p = String(phone).replace(/\D/g,"");
+  return "https://wa.me/" + p + "?text=" + encodeURIComponent(text);
+}
+function vbLink(phone, text){
+  const p = String(phone).replace(/\D/g,"");
+  return "viber://chat?number=+" + p;
+}
+function openWA(id){
+  const c = getClient(id);
+  if(!c || !c.phone){ toast(lang==="bg"?"Няма номер":"No phone number"); return; }
+  const text = t("notifBody");
+  window.open(waLink(c.phone, text), "_blank");
+}
+function openVB(id){
+  const c = getClient(id);
+  if(!c || !c.phone){ toast(lang==="bg"?"Няма номер":"No phone number"); return; }
+  window.open(vbLink(c.phone, ""), "_blank");
+}
+function simulateReferral(id){
+  updateClient(id, c=>{ if(c.visits < TOTAL_VISITS) c.visits++; });
+  toast(t("refBody"));
+  renderDetail();
+}
+
+// ============ UTILS ============
+function esc(s){ return String(s).replace(/[&<>"']/g, ch=>({
+  "&":"&","<":"<",">":">","\"":""","'":"&#39;"}[ch])); }
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"), 2200);
+}
+
+// ============ INIT ============
+applyLang();
+document.getElementById("pinInput").focus();
+</script>
+</body>
+</html>
