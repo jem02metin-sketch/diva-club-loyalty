@@ -67,6 +67,16 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
 .contact{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 .contact a{color:var(--gold);text-decoration:none}
 footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-top:1px solid #1a1a1a}
+.ref-badge{display:inline-block;margin-top:5px;border:1px solid var(--gold);color:var(--gold2);font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;background:rgba(212,175,55,.08)}
+.detail-ref{text-align:center;margin-top:8px}
+.invite-panel{margin-top:4px;padding:12px;border:1px dashed var(--gold);border-radius:12px;background:#1a1508;text-align:left}
+.invite-panel .btn{margin-bottom:8px}
+.invite-panel .btn:last-child{margin-bottom:0}
+.vip-card{border-color:var(--gold);background:linear-gradient(160deg,#141414 0%,#1f1806 100%);box-shadow:0 0 18px rgba(212,175,55,.15)}
+.vip-title{font-size:20px;font-weight:700;color:var(--gold2);margin:12px 0 8px;line-height:1.3}
+.vip-text{font-size:13px;color:var(--text);line-height:1.5;margin-bottom:14px}
+.ref-form{text-align:left;margin-top:6px}
+.new-link{font-size:12px;color:var(--gold2);word-break:break-all;margin:8px 0 14px}
 </style>
 </head>
 <body>
@@ -143,6 +153,11 @@ footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-t
   <div class="card" id="publicCardBody" style="text-align:center"></div>
 </div>
 
+<!-- PUBLIC REFERRAL LANDING (opened via ?ref=<referrer_id>, no PIN) -->
+<div class="screen" id="referralPage">
+  <div class="card vip-card" id="referralBody" style="text-align:center"></div>
+</div>
+
 </main>
 <footer>&#x03A6; BOLD BROWS &bull; BEAUTY. BOLDNESS. BELONG.</footer>
 </div>
@@ -175,7 +190,22 @@ const T = {
     liveLink:"Виж картата си на живо:", vbCopied:"Съобщението с линка е копирано – постави го във Viber",
     refresh:"Обнови", cardNotFound:"Картата не е намерена", loading:"Зареждане…",
     syncError:"Няма връзка с облака – провери интернета", contact:"Студио Bold Brows",
-    updated:"Обновено", voucherNote:"Покажи този ваучер в студиото"
+    updated:"Обновено", voucherNote:"Покажи този ваучер в студиото",
+    inviteFriend:"Покани приятелка", shareWa:"Сподели в WhatsApp", shareVb:"Сподели във Viber",
+    copyInvite:"Копирай линк за покана", vbInviteCopied:"Копирано – постави го във Viber",
+    inviteMsg:"Здравей! Каня те в Diva Club на Bold Brows – вземи своята VIP карта за лоялност и бонус посещение. Приеми поканата тук:",
+    inviteShareTitle:"Покана за Diva Club",
+    invitedYou:"те покани в Diva Club!", inviteExplain:"Приеми поканата и вземи своята VIP карта за лоялност. Когато дойдеш в студиото, и двете получавате бонус посещение!",
+    inviteNotFound:"Линкът за покана не е намерен", inviteNotFoundText:"Провери линка или се свържи със студиото.",
+    refName:"Име", refPhone:"Телефон", acceptInvite:"Приеми поканата", enterPhone:"Въведи телефон",
+    refWelcome:"Добре дошла в Diva Club,", refDoneText:"Твоята VIP карта за лоялност е готова. Запази този линк – той винаги показва актуалните ти посещения:",
+    openMyCard:"Отвори моята карта", bookWa:"Запази час в WhatsApp",
+    bookMsgIntro:"Здравей! Искам да запазя час. Поканена съм в Diva Club от",
+    bookMsgName:"Име", bookMsgPhone:"Телефон",
+    invitedBy:"Покана от", referredClient:"Препоръчан клиент",
+    confirmReferral:"Потвърди препоръка (+1 за двете)", confirmReferralOne:"Потвърди препоръка (+1)",
+    toastRefBoth:"Препоръката е потвърдена – и двете клиентки получиха +1 посещение!",
+    toastRefOne:"Препоръката е потвърдена – клиентката получи +1 посещение"
   },
   en:{
     sub:"DIVA CLUB &bull; LOYALTY", pinTitle:"STAFF ACCESS", pinBtn:"ENTER", pinHint:"Default PIN: 1234",
@@ -194,7 +224,22 @@ const T = {
     liveLink:"View your live card:", vbCopied:"Message with your link copied – paste it in Viber",
     refresh:"Refresh", cardNotFound:"Card not found", loading:"Loading…",
     syncError:"Cloud sync failed – check your connection", contact:"Bold Brows studio",
-    updated:"Updated", voucherNote:"Show this voucher at the studio"
+    updated:"Updated", voucherNote:"Show this voucher at the studio",
+    inviteFriend:"Invite a Friend", shareWa:"Share on WhatsApp", shareVb:"Share on Viber",
+    copyInvite:"Copy invite link", vbInviteCopied:"Copied — paste in Viber",
+    inviteMsg:"Hi! I'm inviting you to Diva Club by Bold Brows – get your own VIP loyalty card and a bonus visit. Accept the invite here:",
+    inviteShareTitle:"Diva Club invite",
+    invitedYou:"invited you to Diva Club!", inviteExplain:"Accept the invite and get your own VIP loyalty card. When you visit the studio, you both earn a bonus visit!",
+    inviteNotFound:"Invite link not found", inviteNotFoundText:"Please check the link or contact the studio.",
+    refName:"Your name", refPhone:"Phone number", acceptInvite:"Accept VIP Invite", enterPhone:"Enter a phone number",
+    refWelcome:"Welcome to Diva Club,", refDoneText:"Your VIP loyalty card is ready. Save this link – it always shows your current visits:",
+    openMyCard:"Open My Card", bookWa:"Book on WhatsApp",
+    bookMsgIntro:"Hi! I'd like to book an appointment. I was invited to Diva Club by",
+    bookMsgName:"Name", bookMsgPhone:"Phone",
+    invitedBy:"Invited by", referredClient:"Referred client",
+    confirmReferral:"Confirm Referral (+1 to both)", confirmReferralOne:"Confirm Referral (+1)",
+    toastRefBoth:"Referral confirmed – both clients received +1 visit!",
+    toastRefOne:"Referral confirmed – the client received +1 visit"
   }
 };
 let lang = localStorage.getItem("divaLang") || "bg";
@@ -310,7 +355,8 @@ function rerenderActive(){
   if(active.id === "staffHome") renderClientList();
   if(active.id === "clientDetail") renderDetail();
   if(active.id === "clientView") renderClientView();
-  if(active.id === "publicCard") renderPublicCard(false);
+  if(active.id === "publicCard") renderPublicCard();
+  if(active.id === "referralPage") renderReferralPage();
 }
 function cardLink(c){
   return PUBLIC_BASE + "?card=" + encodeURIComponent(String(c.id));
@@ -466,7 +512,7 @@ function renderClientList(){
     const div = document.createElement("div");
     div.className="client-item";
     div.onclick=()=>{ currentClientId=c.id; showScreen("clientDetail"); };
-    div.innerHTML = `<div><div class="client-name">${esc(c.name)}</div><div class="client-meta">${c.visits}/${TOTAL_VISITS} ${t("visits")}</div></div><div class="badge">${c.visits}</div>`;
+    div.innerHTML = `<div><div class="client-name">${esc(c.name)}</div><div class="client-meta">${c.visits}/${TOTAL_VISITS} ${t("visits")}</div>${referralBadgeHTML(c)}</div><div class="badge">${c.visits}</div>`;
     list.appendChild(div);
   });
 }
@@ -478,9 +524,11 @@ function renderDetail(){
   const reward = c.visits >= TOTAL_VISITS;
   el.innerHTML = `
     <h3 style="color:var(--gold);text-align:center">${esc(c.name)}</h3>
+    ${referralBadgeHTML(c, true)}
     <div class="stamp-row">${stampsHTML(c.visits)}</div>
     <div class="progress-text">${c.visits} / ${TOTAL_VISITS} ${t("visits")}</div>
     <div class="reward-banner ${reward?"show":""}"><b>${t("rewardReady")}</b><br>${t("reward")}</div>
+    ${confirmReferralHTML(c)}
     <div class="btn-row">
       <button class="btn btn-green" id="addVisitBtn" onclick="addVisit('${esc(c.id)}')" ${reward?"disabled":""}>${t("addVisit")}</button>
       <button class="btn btn-remove" id="removeVisitBtn" onclick="removeVisit('${esc(c.id)}')" ${c.visits<=0?"disabled":""}>${t("removeVisit")}</button>
@@ -631,7 +679,10 @@ function renderPublicCard(){
     ` : "") + `
     <div class="divider"></div>
     <div class="small">${t("welcome")}</div>
-    <button class="btn btn-dark" id="refreshCardBtn" style="margin-top:14px" onclick="loadPublicCard()">${t("refresh")}</button>
+    <div class="divider"></div>
+    <button class="btn btn-gold" id="inviteFriendBtn" onclick="inviteFriend()">&#10084; ${t("inviteFriend")}</button>
+    ${invitePanelHTML(c)}
+    <button class="btn btn-dark" id="refreshCardBtn" onclick="loadPublicCard()">${t("refresh")}</button>
     <div class="small">${t("updated")}: ` + now + `</div>
     ` + publicContactHTML();
 }
@@ -670,6 +721,7 @@ function toast(msg){
 }
 
 // ============ INIT ============
+const refParam = new URLSearchParams(window.location.search).get("ref");
 applyLang();
 renderPinDots();
 if(publicCardId){
@@ -677,6 +729,213 @@ if(publicCardId){
   document.getElementById("pinScreen").classList.remove("active");
   showScreen("publicCard");
   loadPublicCard();
+}
+
+// ============ REFERRALS (encoded in the friend's id: ref__<referrer_id>__<timestamp>) ============
+function makeReferredId(referrerId) {
+  return "ref__" + String(referrerId) + "__" + Date.now();
+}
+function getReferrerId(clientId) {
+  const s = String(clientId || "");
+  if (!s.startsWith("ref__")) return null;
+  const last = s.lastIndexOf("__");
+  if (last <= 5) return null;
+  return s.slice(5, last);
+}
+function referralLink(id){
+  return PUBLIC_BASE + "?ref=" + encodeURIComponent(String(id));
+}
+function inviteMessage(c){
+  return t("inviteMsg") + " " + referralLink(c.id);
+}
+
+// --- Client's public card: Invite a Friend ---
+let invitePanelOpen = false;
+function invitePanelHTML(c){
+  if(!invitePanelOpen) return "";
+  const link = referralLink(c.id);
+  const wa = "https://wa.me/?text=" + encodeURIComponent(inviteMessage(c));
+  return `<div class="invite-panel" id="invitePanel">
+    <a class="btn btn-wa" id="inviteWaBtn" href="${esc(wa)}" target="_blank" rel="noopener">${t("shareWa")}</a>
+    <button class="btn btn-vb" id="inviteVbBtn" onclick="shareInviteViber()">${t("shareVb")}</button>
+    <button class="btn btn-copy" id="copyInviteBtn" onclick="copyInviteLink()">${t("copyInvite")}</button>
+    <div class="card-link" id="inviteLinkText">${esc(link)}</div>
+  </div>`;
+}
+function inviteFriend(){
+  const c = publicClient;
+  if(!c) return;
+  invitePanelOpen = !invitePanelOpen;
+  renderPublicCard();
+}
+async function shareInviteViber(){
+  const c = publicClient;
+  if(!c) return;
+  const ok = await copyText(inviteMessage(c));
+  toast(ok ? t("vbInviteCopied") : inviteMessage(c));
+  try{ window.location.href = "viber://forward?text=" + encodeURIComponent(inviteMessage(c)); }catch(e){}
+}
+async function copyInviteLink(){
+  const c = publicClient;
+  if(!c) return;
+  const ok = await copyText(referralLink(c.id));
+  toast(ok ? t("toastCopied") : referralLink(c.id));
+}
+
+// --- Friend's referral landing page (?ref=<referrer_id>) ---
+const referralId = refParam ? String(refParam) : null;
+let referrer = null;
+let referralState = "loading"; // loading | ok | notfound | error | done
+let refForm = { name: "", phone: "" };
+let refSubmitting = false;
+let refNewClient = null;
+
+function saveRefFormInputs(){
+  const n = document.getElementById("refName"), p = document.getElementById("refPhone");
+  if(n) refForm.name = n.value;
+  if(p) refForm.phone = p.value;
+}
+function renderReferralPage(){
+  const el = document.getElementById("referralBody");
+  if(!el) return;
+  saveRefFormInputs();
+  if(referralState === "loading"){
+    el.innerHTML = publicHeaderHTML() + `<div class="small" style="margin:20px 0">${t("loading")}</div>`;
+    return;
+  }
+  if(referralState === "done" && refNewClient){
+    const link = cardLink(refNewClient);
+    const by = referrer ? referrer.name : "Diva Club";
+    const bookMsg = t("bookMsgIntro") + " " + by + ". " + t("bookMsgName") + ": " + refNewClient.name + ", " + t("bookMsgPhone") + ": " + refNewClient.phone + ". " + t("liveLink") + " " + link;
+    el.innerHTML = publicHeaderHTML() + `
+      <div class="vip-title" id="refDoneTitle">${t("refWelcome")} ${esc(refNewClient.name)}!</div>
+      <div class="vip-text">${t("refDoneText")}</div>
+      <div class="new-link" id="refNewCardLink">${esc(link)}</div>
+      <a class="btn btn-gold" id="openMyCardBtn" href="${esc(link)}">${t("openMyCard")}</a>
+      <a class="btn btn-wa" id="bookWaBtn" href="${esc(waLink(STUDIO_WHATSAPP, bookMsg))}" target="_blank" rel="noopener">${t("bookWa")}</a>
+      ` + publicContactHTML();
+    return;
+  }
+  if(referralState !== "ok" || !referrer){
+    if(referralState === "error"){
+      el.innerHTML = publicHeaderHTML() + `
+        <div class="vip-title">${t("syncError")}</div>
+        <button class="btn btn-dark" onclick="loadReferral()">${t("refresh")}</button>
+        ` + publicContactHTML();
+    } else {
+      el.innerHTML = publicHeaderHTML() + `
+        <div class="vip-title" id="refNotFound">${t("inviteNotFound")}</div>
+        <div class="vip-text">${t("inviteNotFoundText")}</div>
+        ` + publicContactHTML();
+    }
+    return;
+  }
+  el.innerHTML = publicHeaderHTML() + `
+    <div class="vip-title" id="refInviteTitle">${esc(referrer.name)} ${t("invitedYou")}</div>
+    <div class="vip-text">${t("inviteExplain")}</div>
+    <div class="ref-form">
+      <label for="refName">${t("refName")}</label>
+      <input type="text" id="refName" autocomplete="name" value="${esc(refForm.name)}">
+      <label for="refPhone">${t("refPhone")}</label>
+      <input type="tel" id="refPhone" autocomplete="tel" placeholder="359888123456" value="${esc(refForm.phone)}">
+      <button class="btn btn-gold" id="acceptInviteBtn" onclick="submitReferral()" ${refSubmitting ? "disabled" : ""}>${t("acceptInvite")}</button>
+    </div>
+    ` + publicContactHTML();
+}
+async function loadReferral(){
+  referralState = "loading";
+  renderReferralPage();
+  try{
+    const row = await fetchClientById(referralId);
+    if(row){ referrer = fromRow(row); referralState = "ok"; }
+    else { referrer = null; referralState = "notfound"; }
+  }catch(e){
+    console.warn(e);
+    referralState = "error";
+  }
+  renderReferralPage();
+}
+async function submitReferral(){
+  if(refSubmitting || referralState !== "ok" || !referrer) return;
+  saveRefFormInputs();
+  const name = refForm.name.trim();
+  const phone = refForm.phone.trim().replace(/\D/g, "");
+  if(!name){ toast(lang==="bg" ? "Въведи име" : "Enter a name"); return; }
+  if(!phone){ toast(t("enterPhone")); return; }
+  refSubmitting = true;
+  const btn = document.getElementById("acceptInviteBtn");
+  if(btn) btn.disabled = true;
+  const nc = { id: makeReferredId(referrer.id), name: name, phone: phone, visits: 0, created: new Date().toISOString() };
+  try{
+    await upsertClient(nc);
+    refNewClient = nc;
+    referralState = "done";
+    refSubmitting = false;
+    renderReferralPage();
+  }catch(e){
+    refSubmitting = false;
+    syncFailed(e);
+    renderReferralPage();
+  }
+}
+
+// --- Owner: referral badges + confirm ---
+function referralBadgeHTML(c, detail){
+  const rid = getReferrerId(c.id);
+  if(!rid) return "";
+  const ref = getClient(rid);
+  const label = ref ? t("invitedBy") + " " + ref.name : t("referredClient");
+  return `<div class="${detail ? "detail-ref" : ""}"><span class="ref-badge">${esc(label)}</span></div>`;
+}
+function confirmReferralHTML(c){
+  const rid = getReferrerId(c.id);
+  if(!rid || c.visits !== 0) return "";
+  const ref = getClient(rid);
+  return `<button class="btn btn-gold" id="confirmReferralBtn" onclick="confirmReferral('${esc(c.id)}')">${ref ? t("confirmReferral") : t("confirmReferralOne")}</button>`;
+}
+let confirmingReferral = false;
+async function confirmReferral(id){
+  if(confirmingReferral) return;
+  const c = getClient(id);
+  if(!c) return;
+  const rid = getReferrerId(c.id);
+  if(!rid || c.visits !== 0) return;
+  confirmingReferral = true;
+  const btn = document.getElementById("confirmReferralBtn");
+  if(btn) btn.disabled = true;
+  try{
+    // Re-check live state so a referral is never credited twice
+    const live = await fetchClientById(id);
+    if(!live || Number(live.visits) !== 0){
+      if(live) updateClient(id, cl => { cl.visits = Number(live.visits) || 0; });
+      return;
+    }
+    await updateClientVisits(id, 1);
+    updateClient(id, cl => { cl.visits = 1; });
+    let both = false;
+    const refLive = await fetchClientById(rid);
+    if(refLive){
+      const nv = Math.min(TOTAL_VISITS, (Number(refLive.visits) || 0) + 1);
+      await updateClientVisits(rid, nv);
+      updateClient(rid, cl => { cl.visits = nv; });
+      both = true;
+    }
+    toast(both ? t("toastRefBoth") : t("toastRefOne"));
+  }catch(e){
+    syncFailed(e);
+  }finally{
+    confirmingReferral = false;
+    renderDetail();
+  }
+}
+
+
+// Referral invite routing (runs after all referral state is initialized)
+if(!publicCardId && refParam){
+  // Friend's referral invite: bypass PIN and owner controls entirely
+  document.getElementById("pinScreen").classList.remove("active");
+  showScreen("referralPage");
+  loadReferral();
 }
 </script>
 </body>
