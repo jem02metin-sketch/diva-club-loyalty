@@ -58,6 +58,14 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
 .empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
 .divider{height:1px;background:#2a2a2a;margin:14px 0}
 .small{font-size:11px;color:var(--muted);text-align:center}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1;margin-bottom:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-remove{background:#1e1e1e;color:var(--gold2);border:1px solid var(--gold)}
+.btn-copy{background:#1e1e1e;color:var(--gold);border:1px dashed var(--gold)}
+.card-link{font-size:11px;color:var(--muted);word-break:break-all;text-align:center;margin:4px 0 10px}
+.contact{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.contact a{color:var(--gold);text-decoration:none}
 footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-top:1px solid #1a1a1a}
 </style>
 </head>
@@ -130,6 +138,11 @@ footer{padding:12px;text-align:center;font-size:10px;color:var(--muted);border-t
   <div class="card" id="viewCard" style="text-align:center"></div>
 </div>
 
+<!-- PUBLIC CLIENT CARD (opened via ?card=<id>, no PIN) -->
+<div class="screen" id="publicCard">
+  <div class="card" id="publicCardBody" style="text-align:center"></div>
+</div>
+
 </main>
 <footer>&#x03A6; BOLD BROWS &bull; BEAUTY. BOLDNESS. BELONG.</footer>
 </div>
@@ -156,7 +169,13 @@ const T = {
     welcome:"Добре дошла в Diva Club", stamp:"печат", stamps:"печата",
     toastCreated:"Картата е създадена", toastVisit:"Посещение добавено", toastDel:"Клиентът е изтрит",
     toastPin:"Грешен PIN", notifTitle:"Bold Brows", notifBody:"Миглите и веждите губят лифта? Ретушът е от нас тази седмица",
-    refBody:"Покани приятелка и вземи бонус посещение"
+    refBody:"Покани приятелка и вземи бонус посещение",
+    removeVisit:"−1 ПРЕМАХНИ ПОСЕЩЕНИЕ", toastRemoved:"Посещението е премахнато",
+    copyLink:"Копирай линк", toastCopied:"Копирано!", toastCopyFail:"Неуспешно копиране",
+    liveLink:"Виж картата си на живо:", vbCopied:"Съобщението с линка е копирано – постави го във Viber",
+    refresh:"Обнови", cardNotFound:"Картата не е намерена", loading:"Зареждане…",
+    syncError:"Няма връзка с облака – провери интернета", contact:"Студио Bold Brows",
+    updated:"Обновено", voucherNote:"Покажи този ваучер в студиото"
   },
   en:{
     sub:"DIVA CLUB &bull; LOYALTY", pinTitle:"STAFF ACCESS", pinBtn:"ENTER", pinHint:"Default PIN: 1234",
@@ -169,7 +188,13 @@ const T = {
     welcome:"Welcome to Diva Club", stamp:"stamp", stamps:"stamps",
     toastCreated:"Card created", toastVisit:"Visit added", toastDel:"Client deleted",
     toastPin:"Wrong PIN", notifTitle:"Bold Brows", notifBody:"Lashes & brows losing their lift? Retouch on us this week",
-    refBody:"Invite a friend and earn a bonus visit"
+    refBody:"Invite a friend and earn a bonus visit",
+    removeVisit:"−1 REMOVE VISIT", toastRemoved:"Visit removed",
+    copyLink:"Copy card link", toastCopied:"Copied!", toastCopyFail:"Copy failed",
+    liveLink:"View your live card:", vbCopied:"Message with your link copied – paste it in Viber",
+    refresh:"Refresh", cardNotFound:"Card not found", loading:"Loading…",
+    syncError:"Cloud sync failed – check your connection", contact:"Bold Brows studio",
+    updated:"Updated", voucherNote:"Show this voucher at the studio"
   }
 };
 let lang = localStorage.getItem("divaLang") || "bg";
@@ -179,6 +204,7 @@ function toggleLang(){
   lang = lang==="bg" ? "en" : "bg";
   localStorage.setItem("divaLang", lang);
   applyLang();
+  rerenderActive();
 }
 function applyLang(){
   document.querySelectorAll("[data-i]").forEach(el=>{ el.textContent = t(el.getAttribute("data-i")); });
@@ -192,6 +218,103 @@ function loadData(){
   catch(e){ return {clients:[]}; }
 }
 function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+// ============ SUPABASE (direct PostgREST via fetch) ============
+const SB_URL = "https://zumsjtpthleazltqcnwd.supabase.co";
+const SB_KEY = "sb_publishable_RlA3nD9PWZjGpuAcNtQ7Ig_Opvywifa";
+const SB_TABLE = SB_URL + "/rest/v1/diva_clients";
+const PUBLIC_BASE = "https://jem02metin-sketch.github.io/diva-club-loyalty/";
+
+function sbHeaders(extra){
+  return Object.assign({ "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }, extra || {});
+}
+async function sbRequest(url, opts){
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  if(!res.ok) throw new Error("Supabase " + res.status + ": " + text);
+  return text ? JSON.parse(text) : null;
+}
+async function fetchAllClients(){
+  return sbRequest(SB_TABLE + "?select=*&order=created_at.desc", { headers: sbHeaders(), cache: "no-store" });
+}
+async function fetchClientById(id){
+  const rows = await sbRequest(SB_TABLE + "?id=eq." + encodeURIComponent(id) + "&select=*", { headers: sbHeaders(), cache: "no-store" });
+  return (rows && rows[0]) || null;
+}
+async function upsertClient(client){
+  const rows = Array.isArray(client) ? client : [client];
+  if(!rows.length) return [];
+  return sbRequest(SB_TABLE + "?on_conflict=id", {
+    method: "POST",
+    headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+    body: JSON.stringify(rows.map(toRow))
+  });
+}
+async function updateClientVisits(id, visits){
+  return sbRequest(SB_TABLE + "?id=eq." + encodeURIComponent(id), {
+    method: "PATCH",
+    headers: sbHeaders({ "Prefer": "return=representation" }),
+    body: JSON.stringify({ visits: Math.max(0, Math.min(TOTAL_VISITS, visits)) })
+  });
+}
+async function deleteClientRemote(id){
+  return sbRequest(SB_TABLE + "?id=eq." + encodeURIComponent(id), {
+    method: "DELETE",
+    headers: sbHeaders({ "Prefer": "return=representation" })
+  });
+}
+function toRow(c){
+  return { id: String(c.id), name: String(c.name || ""), phone: String(c.phone || ""),
+           visits: Math.max(0, Math.min(TOTAL_VISITS, Number(c.visits) || 0)),
+           created_at: c.created || c.created_at || new Date().toISOString() };
+}
+function fromRow(r){
+  return { id: String(r.id), name: r.name, phone: r.phone || "", visits: Number(r.visits) || 0, created: r.created_at };
+}
+function syncFailed(e){
+  console.warn(e);
+  toast(t("syncError"));
+}
+// Background push of one client (visits etc.) to Supabase
+function pushClient(id){
+  const c = getClient(id);
+  if(!c) return Promise.resolve();
+  return upsertClient(c).catch(syncFailed);
+}
+
+// On owner unlock: load from Supabase, migrate local-only clients up, cache locally
+let syncing = false;
+async function syncFromCloud(){
+  if(syncing) return;
+  syncing = true;
+  try{
+    const remote = await fetchAllClients();
+    const remoteIds = new Set(remote.map(r => String(r.id)));
+    const localOnly = loadData().clients.filter(c => !remoteIds.has(String(c.id)));
+    let merged = remote;
+    if(localOnly.length){
+      await upsertClient(localOnly);
+      merged = await fetchAllClients();
+    }
+    saveData({ clients: merged.map(fromRow) });
+  }catch(e){
+    syncFailed(e); // keep localStorage cache as fallback
+  }finally{
+    syncing = false;
+    rerenderActive();
+  }
+}
+function rerenderActive(){
+  const active = document.querySelector(".screen.active");
+  if(!active) return;
+  if(active.id === "staffHome") renderClientList();
+  if(active.id === "clientDetail") renderDetail();
+  if(active.id === "clientView") renderClientView();
+  if(active.id === "publicCard") renderPublicCard(false);
+}
+function cardLink(c){
+  return PUBLIC_BASE + "?card=" + encodeURIComponent(String(c.id));
+}
 
 // ============ SCREENS ============
 function showScreen(id){
@@ -258,6 +381,7 @@ function checkPin(){
   if(pinBuffer.length === PIN_LENGTH && pinBuffer === saved){
     pinClear();
     showScreen("staffHome");
+    syncFromCloud();
     return;
   }
   // Wrong or incomplete PIN: show a visible, localized error and reset the entry
@@ -292,29 +416,41 @@ function addClient(){
   const phone = document.getElementById("newPhone").value.trim().replace(/\D/g,"");
   if(!name){ toast(lang==="bg"?"Въведи име":"Enter a name"); return; }
   const d = loadData();
-  d.clients.push({id:Date.now(), name:name, phone:phone, visits:0, created:new Date().toISOString()});
+  const nc = {id:String(Date.now()), name:name, phone:phone, visits:0, created:new Date().toISOString()};
+  d.clients.push(nc);
   saveData(d);
+  upsertClient(nc).catch(syncFailed);
   document.getElementById("newName").value=""; document.getElementById("newPhone").value="";
   toast(t("toastCreated"));
   showScreen("staffHome");
 }
-function getClient(id){ return loadData().clients.find(c=>c.id===id); }
+function getClient(id){ return loadData().clients.find(c=>String(c.id)===String(id)); }
 function updateClient(id, fn){
   const d = loadData();
-  const c = d.clients.find(c=>c.id===id);
+  const c = d.clients.find(c=>String(c.id)===String(id));
   if(c){ fn(c); saveData(d); }
 }
 function deleteClient(id){
   if(!confirm(lang==="bg"?"Сигурна ли си?":"Are you sure?")) return;
   const d = loadData();
-  d.clients = d.clients.filter(c=>c.id!==id);
+  d.clients = d.clients.filter(c=>String(c.id)!==String(id));
   saveData(d);
+  deleteClientRemote(String(id)).catch(syncFailed);
   toast(t("toastDel"));
   showScreen("staffHome");
 }
 function addVisit(id){
   updateClient(id, c=>{ if(c.visits < TOTAL_VISITS) c.visits++; });
+  pushClient(id);
   toast(t("toastVisit"));
+  renderDetail();
+}
+function removeVisit(id){
+  const c = getClient(id);
+  if(!c || c.visits <= 0) return;
+  updateClient(id, cl=>{ cl.visits = Math.max(0, cl.visits - 1); });
+  pushClient(id);
+  toast(t("toastRemoved"));
   renderDetail();
 }
 
@@ -345,13 +481,18 @@ function renderDetail(){
     <div class="stamp-row">${stampsHTML(c.visits)}</div>
     <div class="progress-text">${c.visits} / ${TOTAL_VISITS} ${t("visits")}</div>
     <div class="reward-banner ${reward?"show":""}"><b>${t("rewardReady")}</b><br>${t("reward")}</div>
-    <button class="btn btn-green" onclick="addVisit(${c.id})" ${reward?"disabled":""}>${t("addVisit")}</button>
-    <button class="btn btn-wa" onclick="openWA(${c.id})">${t("msgWa")}</button>
-    <button class="btn btn-vb" onclick="openVB(${c.id})">${t("msgVb")}</button>
+    <div class="btn-row">
+      <button class="btn btn-green" id="addVisitBtn" onclick="addVisit('${esc(c.id)}')" ${reward?"disabled":""}>${t("addVisit")}</button>
+      <button class="btn btn-remove" id="removeVisitBtn" onclick="removeVisit('${esc(c.id)}')" ${c.visits<=0?"disabled":""}>${t("removeVisit")}</button>
+    </div>
+    <button class="btn btn-wa" onclick="openWA('${esc(c.id)}')">${t("msgWa")}</button>
+    <button class="btn btn-vb" onclick="openVB('${esc(c.id)}')">${t("msgVb")}</button>
+    <button class="btn btn-copy" id="copyLinkBtn" onclick="copyCardLink('${esc(c.id)}')">${t("copyLink")}</button>
+    <div class="card-link">${esc(cardLink(c))}</div>
     <button class="btn btn-dark" onclick="showScreen('clientView')">${t("viewCard")}</button>
-    <button class="btn btn-dark" onclick="simulateReferral(${c.id})">${t("referral")}</button>
+    <button class="btn btn-dark" onclick="simulateReferral('${esc(c.id)}')">${t("referral")}</button>
     <div class="divider"></div>
-    <button class="btn btn-red" onclick="deleteClient(${c.id})">${t("del")}</button>
+    <button class="btn btn-red" onclick="deleteClient('${esc(c.id)}')">${t("del")}</button>
     <p class="small" style="margin-top:10px">${t("welcome")}, ${esc(c.name)}!</p>`;
 }
 function renderClientView(){
@@ -372,18 +513,22 @@ function renderClientView(){
       <div class="reward-banner show">
         <b>${t("reward")}</b><br>
         <div style="font-size:24px;letter-spacing:4px;margin:10px 0;color:var(--gold2);font-weight:700">${voucher}</div>
-        <div class="small">Show this voucher at the studio</div>
+        <div class="small">${t("voucherNote")}</div>
       </div>
     ` : ""}
     <div class="divider"></div>
     <div class="small">${t("welcome")}</div>`;
 }
 
+// Deterministic voucher so the client's own live card shows the same code as the studio
 function generateVoucher(c){
   if(c.voucher) return c.voucher;
-  const code = "DIVA-" + c.id.toString().slice(-4) + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
-  updateClient(c.id, cl => { cl.voucher = code; });
-  return code;
+  const id = String(c.id);
+  let h = 5381;
+  for(let i=0;i<id.length;i++){ h = ((h * 33) ^ id.charCodeAt(i)) >>> 0; }
+  h = ((h * 33) ^ 0x5bd1) >>> 0;
+  const tail = h.toString(36).toUpperCase().replace(/[^A-Z0-9]/g,"").padStart(4,"0").slice(-4);
+  return "DIVA-" + id.slice(-4) + "-" + tail;
 }
 function stampsHTML(n){
   let s="";
@@ -402,19 +547,114 @@ function vbLink(phone, text){
   const p = String(phone).replace(/\D/g,"");
   return "viber://chat?number=+" + p;
 }
+function clientMessage(c){
+  return t("notifBody") + "\n\n" + t("liveLink") + " " + cardLink(c);
+}
 function openWA(id){
   const c = getClient(id);
   if(!c || !c.phone){ toast(lang==="bg"?"Няма номер":"No phone number"); return; }
-  const text = t("notifBody");
-  window.open(waLink(c.phone, text), "_blank");
+  window.open(waLink(c.phone, clientMessage(c)), "_blank");
 }
-function openVB(id){
+async function openVB(id){
   const c = getClient(id);
   if(!c || !c.phone){ toast(lang==="bg"?"Няма номер":"No phone number"); return; }
+  // Viber chat links cannot carry prefilled text, so copy the message (with the live card link) for pasting
+  const copied = await copyText(clientMessage(c));
+  if(copied) toast(t("vbCopied"));
   window.open(vbLink(c.phone, ""), "_blank");
 }
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; }
+  }catch(e){}
+  try{
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){ return false; }
+}
+async function copyCardLink(id){
+  const c = getClient(id);
+  if(!c) return;
+  const ok = await copyText(cardLink(c));
+  toast(ok ? t("toastCopied") : cardLink(c));
+}
+
+// ============ PUBLIC CLIENT CARD (?card=<id>) ============
+const publicCardId = new URLSearchParams(window.location.search).get("card");
+let publicClient = null;
+let publicState = "loading"; // loading | ok | notfound | error
+
+function publicHeaderHTML(){
+  return `
+    <div class="phi" style="font-size:24px">&#x03A6;</div>
+    <div style="color:var(--gold);letter-spacing:3px;font-size:13px;margin:6px 0">BOLD BROWS</div>
+    <div style="color:var(--muted);font-size:10px;letter-spacing:2px">DIVA CLUB</div>
+    <div class="divider"></div>`;
+}
+function publicContactHTML(){
+  return `<div class="contact">${t("contact")}<br>
+    WhatsApp / Viber: <a href="https://wa.me/${STUDIO_WHATSAPP}">+${STUDIO_WHATSAPP}</a></div>`;
+}
+function renderPublicCard(){
+  const el = document.getElementById("publicCardBody");
+  if(publicState === "loading"){
+    el.innerHTML = publicHeaderHTML() + `<div class="small" style="margin:20px 0">${t("loading")}</div>`;
+    return;
+  }
+  if(publicState !== "ok" || !publicClient){
+    const msg = publicState === "error" ? t("syncError") : t("cardNotFound");
+    el.innerHTML = publicHeaderHTML() + `
+      <div style="font-size:18px;font-weight:700;margin:16px 0;color:var(--gold)">${msg}</div>
+      <button class="btn btn-dark" id="refreshCardBtn" onclick="loadPublicCard()">${t("refresh")}</button>
+      ` + publicContactHTML();
+    return;
+  }
+  const c = publicClient;
+  const reward = c.visits >= TOTAL_VISITS;
+  const voucher = reward ? generateVoucher(c) : "";
+  const now = new Date().toLocaleTimeString(lang === "bg" ? "bg-BG" : "en-GB", {hour:"2-digit", minute:"2-digit"});
+  el.innerHTML = publicHeaderHTML() + `
+    <div style="font-size:20px;font-weight:700;margin:10px 0" id="publicName">${esc(c.name)}</div>
+    <div class="stamp-row">${stampsHTML(c.visits)}</div>
+    <div class="progress-text" id="publicVisits">${c.visits} / ${TOTAL_VISITS} ${t("visits")}</div>
+    ` + (reward ? `
+      <div class="reward-banner show">
+        <b>${t("reward")}</b><br>
+        <div style="font-size:24px;letter-spacing:4px;margin:10px 0;color:var(--gold2);font-weight:700">${voucher}</div>
+        <div class="small">${t("voucherNote")}</div>
+      </div>
+    ` : "") + `
+    <div class="divider"></div>
+    <div class="small">${t("welcome")}</div>
+    <button class="btn btn-dark" id="refreshCardBtn" style="margin-top:14px" onclick="loadPublicCard()">${t("refresh")}</button>
+    <div class="small">${t("updated")}: ` + now + `</div>
+    ` + publicContactHTML();
+}
+async function loadPublicCard(){
+  publicState = publicClient ? "ok" : "loading";
+  renderPublicCard();
+  try{
+    const row = await fetchClientById(publicCardId);
+    if(row){ publicClient = fromRow(row); publicState = "ok"; }
+    else { publicClient = null; publicState = "notfound"; }
+  }catch(e){
+    console.warn(e);
+    if(!publicClient) publicState = "error";
+  }
+  renderPublicCard();
+}
+// Keep the public card current when the client returns to the tab
+document.addEventListener("visibilitychange", () => {
+  if(publicCardId && document.visibilityState === "visible") loadPublicCard();
+});
 function simulateReferral(id){
   updateClient(id, c=>{ if(c.visits < TOTAL_VISITS) c.visits++; });
+  pushClient(id);
   toast(t("refBody"));
   renderDetail();
 }
@@ -432,6 +672,12 @@ function toast(msg){
 // ============ INIT ============
 applyLang();
 renderPinDots();
+if(publicCardId){
+  // Client's permanent link: bypass PIN and owner controls entirely
+  document.getElementById("pinScreen").classList.remove("active");
+  showScreen("publicCard");
+  loadPublicCard();
+}
 </script>
 </body>
 </html>
